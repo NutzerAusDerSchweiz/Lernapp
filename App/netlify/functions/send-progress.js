@@ -1,5 +1,6 @@
 // Netlify Function fuer den automatischen E-Mail-Versand im Hintergrund (ohne Mail-App).
-// Unterstuetzt Resend (RESEND_API_KEY) oder Brevo (BREVO_API_KEY) ohne externe npm-Pakete.
+// Uebernimmt Absender, Empfaenger, Anbieter und API-Schluessel dynamisch aus der App
+// (mit optionalem Fallback auf Netlify Environment Variables).
 
 export async function handler(event) {
   const headers = {
@@ -21,41 +22,63 @@ export async function handler(event) {
     return {
       statusCode: 400,
       headers,
-      body: JSON.stringify({ ok: false, error: 'Ungueltige JSON-Daten.' })
+      body: JSON.stringify({ ok: false, error: 'Ungültige JSON-Daten.' })
     };
   }
 
-  const { to, replyTo, subject, htmlReport, filename } = payload;
+  const { to, from, fromName, replyTo, provider, apiKey, subject, htmlReport, filename } = payload;
   if (!to || !subject || !htmlReport) {
     return {
       statusCode: 400,
       headers,
-      body: JSON.stringify({ ok: false, error: 'Empfaenger, Betreff und HTML-Bericht sind erforderlich.' })
+      body: JSON.stringify({ ok: false, error: 'Empfänger, Betreff und HTML-Bericht sind erforderlich.' })
     };
   }
 
-  const fromAddress = process.env.MAIL_FROM;
-  const resendKey = process.env.RESEND_API_KEY;
-  const brevoKey = process.env.BREVO_API_KEY;
+  const fromAddress = (from || process.env.MAIL_FROM || '').trim();
+  const chosenProvider = provider === 'brevo' ? 'brevo' : 'resend';
 
-  if (!fromAddress || (!resendKey && !brevoKey)) {
+  const resendKey = chosenProvider === 'resend'
+    ? (apiKey || process.env.RESEND_API_KEY || '').trim()
+    : (process.env.RESEND_API_KEY || '').trim();
+  const brevoKey = chosenProvider === 'brevo'
+    ? (apiKey || process.env.BREVO_API_KEY || '').trim()
+    : (process.env.BREVO_API_KEY || '').trim();
+
+  const activeProvider = chosenProvider === 'brevo'
+    ? (brevoKey ? 'brevo' : resendKey ? 'resend' : null)
+    : (resendKey ? 'resend' : brevoKey ? 'brevo' : null);
+
+  if (!fromAddress) {
     return {
-      statusCode: 500,
+      statusCode: 400,
       headers,
       body: JSON.stringify({
         ok: false,
-        error: 'Mail-Versand auf Netlify noch nicht konfiguriert. Bitte MAIL_FROM sowie RESEND_API_KEY oder BREVO_API_KEY in den Netlify Environment Variables eintragen.'
+        error: 'Bitte trage im Konto-Menü eine Absender-E-Mail (oder deine eigene E-Mail) ein.'
+      })
+    };
+  }
+
+  if (!activeProvider) {
+    return {
+      statusCode: 400,
+      headers,
+      body: JSON.stringify({
+        ok: false,
+        error: 'Bitte trage im Konto-Menü unter "Automatischer E-Mail-Versand" deinen API-Schlüssel ein.'
       })
     };
   }
 
   const safeFilename = filename || 'Lernfortschritt.html';
   const base64Html = Buffer.from(htmlReport, 'utf-8').toString('base64');
+  const senderLabel = (fromName || 'Kopfrechnen Lernapp').trim();
 
   try {
-    if (resendKey) {
+    if (activeProvider === 'resend') {
       const resendBody = {
-        from: fromAddress,
+        from: `${senderLabel} <${fromAddress}>`,
         to: [to],
         subject,
         html: htmlReport,
@@ -89,9 +112,8 @@ export async function handler(event) {
       return { statusCode: 200, headers, body: JSON.stringify({ ok: true, provider: 'resend' }) };
     }
 
-    // Alternative: Brevo (Sendinblue) API
     const brevoBody = {
-      sender: { email: fromAddress, name: 'Kopfrechnen Lernapp' },
+      sender: { email: fromAddress, name: senderLabel },
       to: [{ email: to }],
       subject,
       htmlContent: htmlReport,

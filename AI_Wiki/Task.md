@@ -50,7 +50,7 @@ Die Navigation folgt `AI_Wiki/AppStructure.xml` mit einer unteren Menüleiste: K
 - Tägliche Einträge für Aufgabenserien (`Aufgabeneintrag.json`) und Prüfungen (`Prüfung.json`).
 - Tagesdiagramm der gelösten Aufgaben.
 - Einzelne Aufgabenserien und Prüfungen können im Lernpfad nach vorheriger Bestätigungsfrage gelöscht werden.
-- Button "Fortschritt zeigen": erlaubt einen eigenen Mailtext, erstellt einen übersichtlichen HTML-Bericht mit Kuchendiagramm pro Serie und sendet die E-Mail automatisch im Hintergrund über die Netlify Function (`/.netlify/functions/send-progress`), ohne dass die Mail-App geöffnet werden muss (im Offline-Modus erfolgt automatischer Versand bei nächster Internetverbindung). Danach wird `Eltern_Gezeigt` auf `"True"` gesetzt.
+- Button "Fortschritt zeigen": erlaubt einen eigenen Mailtext, erstellt einen übersichtlichen HTML-Bericht mit Kuchendiagramm pro Serie und sendet die E-Mail automatisch im Hintergrund über die Netlify Function (`/.netlify/functions/send-progress`), ohne dass die Mail-App geöffnet werden muss (im Offline-Modus erfolgt automatischer Versand bei nächster Internetverbindung). Versand-E-Mail, Empfänger-E-Mail, Anbieter (Resend oder Brevo) und API-Schlüssel werden direkt im Konto-Menü der App verwaltet und automatisch übernommen. Danach wird `Eltern_Gezeigt` auf `"True"` gesetzt.
 
 # Taschenrechner
 

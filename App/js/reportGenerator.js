@@ -226,7 +226,11 @@ export async function sendProgressToParent({ profile, customMessage, unshownPrac
 
   const payload = {
     to: profile.parentEmail,
+    from: profile.mailFrom || profile.userEmail || undefined,
+    fromName: profile.userName || 'Kopfrechnen Lernapp',
     replyTo: profile.userEmail || undefined,
+    provider: profile.mailProvider || 'resend',
+    apiKey: profile.mailApiKey || undefined,
     subject,
     htmlReport,
     filename

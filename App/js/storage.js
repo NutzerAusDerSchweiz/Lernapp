@@ -40,12 +40,16 @@ function writeJson(key, value) {
 
 // --- Profil (Konto Menü) ---
 export function getProfile() {
-  return readJson(KEYS.PROFILE, {
-    userName: '',
-    userEmail: '',
-    parentName: '',
-    parentEmail: ''
-  });
+  const saved = readJson(KEYS.PROFILE, {});
+  return {
+    userName: saved.userName || '',
+    userEmail: saved.userEmail || '',
+    parentName: saved.parentName || '',
+    parentEmail: saved.parentEmail || '',
+    mailProvider: saved.mailProvider || 'resend',
+    mailFrom: saved.mailFrom || '',
+    mailApiKey: saved.mailApiKey || ''
+  };
 }
 
 export function saveProfile(profile) {
@@ -53,7 +57,10 @@ export function saveProfile(profile) {
     userName: (profile.userName || '').trim(),
     userEmail: (profile.userEmail || '').trim(),
     parentName: (profile.parentName || '').trim(),
-    parentEmail: (profile.parentEmail || '').trim()
+    parentEmail: (profile.parentEmail || '').trim(),
+    mailProvider: profile.mailProvider === 'brevo' ? 'brevo' : 'resend',
+    mailFrom: (profile.mailFrom || '').trim(),
+    mailApiKey: (profile.mailApiKey || '').trim()
   });
 }
 
