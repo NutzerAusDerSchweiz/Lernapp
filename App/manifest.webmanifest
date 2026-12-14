@@ -1,0 +1,31 @@
+{
+  "name": "Kopfrechnen – Lernapp",
+  "short_name": "Kopfrechnen",
+  "description": "Ruhige Lernapp für Kopfrechnen, Brüche, Potenzen, Wurzeln und Prüfungen – auch offline im Flugmodus.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F4EF",
+  "theme_color": "#55715E",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
