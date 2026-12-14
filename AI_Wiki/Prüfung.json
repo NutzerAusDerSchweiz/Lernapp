@@ -1,0 +1,62 @@
+[
+    {
+        "Operation": "Addition",
+        "Zeit": "[Zeitstempel]",
+        "Zahlenbereich": "1-100",
+        "GegebeneZeit": "1:30",
+        "VerwendeteZeit": "1:10",
+        "ErreichtePunkte": "7",
+        "Note": "4.5",
+        "Aufgabe1": {
+            "Aufgabe": "11 + 56",
+            "Ergebnis": "40",
+            "Korrekt": "Falsch"
+        },
+        "Aufgabe2": {
+            "Aufgabe": "24 + 35",
+            "Ergebnis": "59",
+            "Korrekt": "Richtig"
+        },
+        "Aufgabe3": {
+            "Aufgabe": "18 + 64",
+            "Ergebnis": "82",
+            "Korrekt": "Richtig"
+        },
+        "Aufgabe4": {
+            "Aufgabe": "47 + 29",
+            "Ergebnis": "66",
+            "Korrekt": "Falsch"
+        },
+        "Aufgabe5": {
+            "Aufgabe": "53 + 19",
+            "Ergebnis": "72",
+            "Korrekt": "Richtig"
+        },
+        "Aufgabe6": {
+            "Aufgabe": "15 + 73",
+            "Ergebnis": "88",
+            "Korrekt": "Richtig"
+        },
+        "Aufgabe7": {
+            "Aufgabe": "39 + 46",
+            "Ergebnis": "85",
+            "Korrekt": "Richtig"
+        },
+        "Aufgabe8": {
+            "Aufgabe": "62 + 28",
+            "Ergebnis": "80",
+            "Korrekt": "Falsch"
+        },
+        "Aufgabe9": {
+            "Aufgabe": "17 + 44",
+            "Ergebnis": "61",
+            "Korrekt": "Richtig"
+        },
+        "Aufgabe10": {
+            "Aufgabe": "31 + 58",
+            "Ergebnis": "89",
+            "Korrekt": "Richtig"
+        },
+        "Eltern_Gezeigt": "False"
+    }
+]

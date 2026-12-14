@@ -1,0 +1,48 @@
+[
+    {
+        "Operation": "Addition",
+        "Zeit": "[Zeitstempel]",
+        "Zahlenbereich": "1-100",
+        "Aufgabe1": {
+            "Aufgabe": "11 + 56",
+            "Versuche": 1
+        },
+        "Aufgabe2": {
+            "Aufgabe": "31 + 51",
+            "Versuche": 3
+        },
+        "Aufgabe3": {
+            "Aufgabe": "41 + 71",
+            "Versuche": 2
+        },
+        "Aufgabe4": {
+            "Aufgabe": "14 + 25",
+            "Versuche": 1
+        },
+        "Aufgabe5": {
+            "Aufgabe": "38 + 47",
+            "Versuche": 2
+        },
+        "Aufgabe6": {
+            "Aufgabe": "19 + 63",
+            "Versuche": 1
+        },
+        "Aufgabe7": {
+            "Aufgabe": "52 + 29",
+            "Versuche": 3
+        },
+        "Aufgabe8": {
+            "Aufgabe": "27 + 44",
+            "Versuche": 1
+        },
+        "Aufgabe9": {
+            "Aufgabe": "65 + 18",
+            "Versuche": 2
+        },
+        "Aufgabe10": {
+            "Aufgabe": "33 + 59",
+            "Versuche": 1
+        },
+        "Eltern_Gezeigt": "False"
+    }
+]

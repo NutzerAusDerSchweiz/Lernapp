@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AppStructure name="MatheLernApp" description="Strukturdiagramm der App-Navigation, Lernmodule und Aufgabengenerator-Regeln">
+  
+  <Navigation type="bottom_bar" label="Menüleiste (unten)">
+    
+    <!-- 1. Konto Menü -->
+    <MenuItem id="konto_menu" label="Konto Menu">
+      <Fields>
+        <Field id="user_profile" label="Eigenen Namen und Email" type="name_and_email" />
+        <Field id="parent_profile" label="Eltern Namen und Email" type="name_and_email" />
+      </Fields>
+    </MenuItem>
+
+    <!-- 2. Home Menü (Standard Start) -->
+    <MenuItem id="home_menu" label="Home (Standard start menu)" default="true">
+      <Categories>
+        
+        <!-- Gruppe 1: Grundrechenarten mit Zahlenbereichen -->
+        <CategoryGroup id="grundrechenarten" appliesToAll="für jedes der Teile">
+          <Operations>
+            <Operation id="addition" label="Addition" />
+            <Operation id="subtraktion" label="Subtraktion" />
+            
+            <Operation id="multiplikation" label="Multiplikation">
+              <GenerationRules>
+                <Rule id="max_sig_figs" maxTotalSignificantDigits="6" applyAboveDigits="3" description="Ab mehr als dreistelligen Zahlen dürfen beide Operanden zusammen maximal 6 signifikante Ziffern haben (z.B. 34600 * 21400 erlaubt, 3100 * 214010 verboten)." />
+              </GenerationRules>
+            </Operation>
+
+            <Operation id="division" label="Division" hasSubMenus="true">
+              <GenerationRules>
+                <Rule id="max_sig_figs" maxTotalSignificantDigits="6" applyAboveDigits="3" description="Ab mehr als dreistelligen Zahlen dürfen Dividend und Divisor zusammen maximal 6 signifikante Ziffern haben." />
+              </GenerationRules>
+              <SubMenus>
+                <SubMenu id="division_anfaenger" label="Anfänger">
+                  <TaskFormat type="inline_equation" notation="x : y =" />
+                  <Constraints>
+                    <Constraint id="non_zero_divisor" rule="y != 0" description="Nenner/Divisor darf niemals 0 sein." />
+                    <Constraint id="max_decimal_places" maxDecimals="1" description="Ergebnis darf maximal eine Nachkommastelle haben." />
+                  </Constraints>
+                </SubMenu>
+                <SubMenu id="division_profi" label="Profi">
+                  <Prerequisite>
+                    <Step order="1" id="division_profi_tutorial" label="Tutorial" description="Muss vor den Aufgaben angezeigt/absolviert werden." />
+                  </Prerequisite>
+                  <TaskFormat type="fraction_simplification" description="Brüche darstellen und kürzen">
+                    <InputUI type="native_fraction_input" simulateInSingleTextField="false">
+                      <NumeratorInput id="input_zaehler" type="number" label="Zähler" />
+                      <FractionBar />
+                      <DenominatorInput id="input_nenner" type="number" label="Nenner" />
+                    </InputUI>
+                  </TaskFormat>
+                </SubMenu>
+              </SubMenus>
+            </Operation>
+          </Operations>
+
+          <NumberRanges>
+            <Range id="bis_10" label="Bis 10" max="10" />
+            <Range id="bis_100" label="Bis 100" max="100" />
+            <Range id="bis_1000" label="Bis 1000" max="1000" />
+            <Range id="bis_10000" label="Bis 10000" max="10000" />
+            <Range id="bis_100000" label="Bis 100000" max="100000" />
+            <Range id="bis_1000000" label="Bis 1000000" max="1000000" />
+          </NumberRanges>
+
+          <TaskSession>
+            <Count>10</Count>
+            <Selection>random</Selection>
+            <Description>Es werden jeweils 10 zufällige Aufgaben der ausgewählten Kategorie (und ggf. Unterkategorie) generiert.</Description>
+          </TaskSession>
+        </CategoryGroup>
+
+        <!-- Gruppe 2: Höhere Rechenarten mit Erklärung und einfachen Aufgaben -->
+        <CategoryGroup id="potenzen_wurzeln" appliesToAll="für jedes der Teile">
+          <Operations>
+            <Operation id="wurzel" label="Wurzel" />
+            <Operation id="potenzen" label="Potenzen" />
+          </Operations>
+          <LearningFlow>
+            <Step order="1" id="erklaerung" label="Erklärung" />
+            <Step order="2" id="einfache_aufgaben" label="einfache aufgaben">
+              <TaskSession>
+                <Count>10</Count>
+                <Selection>random</Selection>
+              </TaskSession>
+            </Step>
+          </LearningFlow>
+        </CategoryGroup>
+
+      </Categories>
+    </MenuItem>
+
+    <!-- 3. Lernpfad Menü -->
+    <MenuItem id="lernpfad_menu" label="Lernpfad menu">
+      <Features>
+        <Feature id="daily_progress" label="Visualisierung der heute gelösten aufgaben" storageFormat="JSON-Datei">
+          <Action id="send_parent_email" trigger="after_or_from_visualization" label="Email an eltern Schicken mit den neu gelösten Aufgaben" />
+        </Feature>
+      </Features>
+    </MenuItem>
+
+    <!-- 4. Taschenrechner -->
+    <MenuItem id="taschenrechner" label="Taschenrechner" />
+
+  </Navigation>
+
+</AppStructure>
