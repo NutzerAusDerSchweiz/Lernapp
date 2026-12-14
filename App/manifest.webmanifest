@@ -1,7 +1,7 @@
 {
-  "name": "Kopfrechnen – Lernapp",
+  "name": "Kopfrechnen Lernapp",
   "short_name": "Kopfrechnen",
-  "description": "Ruhige Lernapp für Kopfrechnen, Brüche, Potenzen, Wurzeln und Prüfungen – auch offline im Flugmodus.",
+  "description": "Lernapp für Kopfrechnen, Brüche, Potenzen, Wurzeln und Prüfungen (offline im Flugmodus nutzbar).",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

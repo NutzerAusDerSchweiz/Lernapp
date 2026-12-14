@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Kopfrechnen – Ruhiges, mattes Design-System
-   Optimiert für kleine und große Handy-Bildschirme, 100% offline-fähig
+   Kopfrechnen: Ruhiges, mattes Design-System
+   Optimiert fuer kleine und grosse Handy-Bildschirme, 100% offline-faehig
    ========================================================================== */
 
 :root {
@@ -14,7 +14,7 @@
 
   --text: #252826;
   --text-secondary: #5B605C;
-  --text-muted: #828783;
+  --text-muted: #767B77;
 
   --accent: #526E5C;
   --accent-dark: #415849;
@@ -26,6 +26,7 @@
   --ochre-border: #D9C4A4;
 
   --danger: #AE5648;
+  --danger-dark: #934539;
   --danger-soft: #F5E5E2;
   --danger-border: #DAB5AE;
 
@@ -33,22 +34,22 @@
   --slate-soft: #E6ECEF;
   --slate-border: #BCCAD4;
 
-  /* Abstände & Radien */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --space-xs: 6px;
-  --space-sm: 10px;
+  /* Abstaende & Radien */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --space-xs: 8px;
+  --space-sm: 12px;
   --space-md: 16px;
   --space-lg: 22px;
 
-  /* Typografie – klare System-Schriften ohne Netzwerkbedarf */
+  /* Typografie: klare System-Schriften ohne Netzwerkbedarf */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 
-  /* Layout-Höhen */
-  --header-h: clamp(54px, 8vh, 64px);
-  --nav-h: clamp(60px, 9vh, 68px);
+  /* Layout-Hoehen */
+  --header-h: clamp(58px, 8.5vh, 68px);
+  --nav-h: clamp(66px, 9.5vh, 74px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --max-width: 560px;
@@ -73,8 +74,8 @@ body {
   background-color: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: clamp(14px, 3.8vw, 16px);
-  line-height: 1.45;
+  font-size: clamp(16px, 4.1vw, 18px);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -157,7 +158,7 @@ input[type="number"] {
 
 .header-title {
   margin: 0;
-  font-size: clamp(1.05rem, 4.4vw, 1.2rem);
+  font-size: clamp(1.15rem, 4.6vw, 1.32rem);
   font-weight: 650;
   letter-spacing: -0.015em;
   color: var(--text);
@@ -167,8 +168,8 @@ input[type="number"] {
 }
 
 .header-subtitle {
-  margin: 1px 0 0;
-  font-size: 0.78rem;
+  margin: 2px 0 0;
+  font-size: 0.86rem;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -183,8 +184,8 @@ input[type="number"] {
 }
 
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
@@ -253,12 +254,12 @@ input[type="number"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
 .nav-label {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
@@ -319,14 +320,14 @@ input[type="number"] {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: clamp(13px, 3.6vw, 18px);
+  padding: clamp(15px, 4vw, 20px);
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   text-align: left;
   box-shadow: var(--shadow-xs);
   transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
-  min-height: clamp(92px, 14vh, 114px);
+  min-height: clamp(104px, 15vh, 126px);
 }
 
 .op-card:hover {
@@ -339,15 +340,15 @@ input[type="number"] {
 }
 
 .op-symbol {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   border-radius: var(--radius-sm);
   background-color: var(--accent-soft);
   color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 700;
   font-family: var(--font-mono);
 }
@@ -358,16 +359,16 @@ input[type="number"] {
 }
 
 .op-name {
-  font-size: 0.98rem;
+  font-size: 1.05rem;
   font-weight: 650;
   color: var(--text);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .op-meta {
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   color: var(--text-secondary);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 /* Range & Mode Selectors */
@@ -381,8 +382,10 @@ input[type="number"] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 13px 14px;
+  justify-content: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 14px 15px;
   background-color: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
@@ -397,12 +400,12 @@ input[type="number"] {
 
 .choice-btn-title {
   font-weight: 650;
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: var(--text);
 }
 
 .choice-btn-sub {
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   color: var(--text-secondary);
 }
 
@@ -411,16 +414,17 @@ input[type="number"] {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 4px;
-  padding: 4px;
+  padding: 5px;
   background-color: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 
 .segmented-btn {
-  padding: 9px 10px;
-  border-radius: 9px;
-  font-size: 0.88rem;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.96rem;
   font-weight: 600;
   color: var(--text-secondary);
   text-align: center;
@@ -439,11 +443,11 @@ input[type="number"] {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 10px 18px;
+  min-height: 54px;
+  padding: 12px 20px;
   border-radius: var(--radius-md);
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: 650;
+  font-size: 1.02rem;
   transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
@@ -468,11 +472,20 @@ input[type="number"] {
 .btn-secondary {
   background-color: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border-strong);
+  border: 1.5px solid var(--border-strong);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--surface-alt);
+}
+
+.btn-danger {
+  background-color: var(--danger);
+  color: #FCFBF8;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--danger-dark);
 }
 
 .btn-ochre {
@@ -484,6 +497,24 @@ input[type="number"] {
   background-color: var(--surface-alt);
   color: var(--text);
   border: 1px solid var(--border);
+}
+
+.btn-icon-danger {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--danger);
+  background-color: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  flex-shrink: 0;
+}
+
+.btn-icon-danger:active {
+  background-color: #EBD2CD;
 }
 
 .btn-row {
@@ -516,12 +547,13 @@ input[type="number"] {
 .input,
 .textarea {
   width: 100%;
-  padding: 11px 13px;
+  min-height: 48px;
+  padding: 12px 14px;
   background-color: var(--bg);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
-  font-size: 0.96rem;
+  font-size: 1rem;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -638,7 +670,7 @@ input[type="number"] {
 }
 
 .task-expression {
-  font-size: clamp(1.75rem, 8vw, 2.4rem);
+  font-size: clamp(1.9rem, 8.5vw, 2.55rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text);
@@ -694,10 +726,10 @@ input[type="number"] {
 }
 
 .fraction-field {
-  width: clamp(82px, 24vw, 112px);
-  height: clamp(46px, 11vw, 54px);
+  width: clamp(92px, 26vw, 122px);
+  height: clamp(52px, 12vw, 60px);
   text-align: center;
-  font-size: clamp(1.3rem, 5.5vw, 1.65rem);
+  font-size: clamp(1.35rem, 5.5vw, 1.7rem);
   font-weight: 700;
   background-color: var(--bg);
   border: 1.5px solid var(--border-strong);
@@ -720,10 +752,10 @@ input[type="number"] {
 
 .answer-input {
   width: 100%;
-  max-width: 240px;
-  height: clamp(50px, 12vw, 58px);
+  max-width: 260px;
+  height: clamp(54px, 13vw, 62px);
   text-align: center;
-  font-size: clamp(1.35rem, 6vw, 1.7rem);
+  font-size: clamp(1.45rem, 6vw, 1.8rem);
   font-weight: 700;
   background-color: var(--bg);
   border: 1.5px solid var(--border-strong);
@@ -1071,9 +1103,9 @@ input[type="number"] {
 }
 
 .calc-key {
-  min-height: clamp(46px, 8.5vh, 62px);
+  min-height: clamp(48px, 7.6vh, 60px);
   border-radius: var(--radius-md);
-  font-size: clamp(1.1rem, 4.6vw, 1.3rem);
+  font-size: clamp(1.1rem, 4.6vw, 1.32rem);
   font-weight: 650;
   background-color: var(--surface);
   border: 1px solid var(--border);

@@ -50,7 +50,7 @@ function randInt(min, max) {
 function pickVariedNumber(max) {
   const maxDigits = String(max).length;
   if (maxDigits <= 2) return randInt(1, max);
-  // Wähle eine Stellenzahl zwischen 1 und maxDigits (mit leichtem Fokus auf größere Stellen)
+  // Wähle eine Stellenzahl zwischen 1 und maxDigits (mit leichtem Fokus auf grössere Stellen)
   const minD = Math.max(1, maxDigits - 3);
   const digits = randInt(minD, maxDigits);
   const lo = digits === 1 ? 1 : Math.pow(10, digits - 1);
@@ -453,7 +453,7 @@ export function getOperationDisplayName(operation, subMenu = null) {
     addition: 'Addition',
     subtraktion: 'Subtraktion',
     multiplikation: 'Multiplikation',
-    division: subMenu === 'profi' ? 'Division (Profi – Brüche)' : 'Division (Anfänger)',
+    division: subMenu === 'profi' ? 'Division (Profi, Brüche)' : 'Division (Anfänger)',
     potenzen: 'Potenzen',
     wurzel: 'Wurzeln'
   };

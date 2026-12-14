@@ -3,7 +3,15 @@ import {
   buildPracticeAttemptSegments,
   buildExamResultSegments
 } from './charts.js';
-import { formatDateGerman, getTodayKey } from './storage.js';
+import {
+  formatDateGerman,
+  getTodayKey,
+  queuePendingEmail,
+  getPendingEmails,
+  removePendingEmail
+} from './storage.js';
+
+const SEND_ENDPOINT = '/.netlify/functions/send-progress';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -35,17 +43,12 @@ function renderLegendHtml(segments) {
     .join('');
 }
 
-/**
- * Erzeugt eine eigenständige, übersichtliche HTML-Datei mit allen neuen Aufgabenserien
- * und Prüfungen – inkl. Kuchendiagramm pro Serie.
- */
 export function buildProgressHtmlReport({ profile, customMessage, unshownPractice, unshownExams }) {
   const childName = profile.userName || 'Mein Lernfortschritt';
   const parentName = profile.parentName || 'Eltern';
   const todayStr = formatDateGerman(getTodayKey());
 
   const practiceCards = unshownPractice.map(({ dayKey, entry }) => {
-    // Prozentualer Anteil: 1. Versuch richtig (direkt richtig) vs. nach Fehlversuchen gelöst
     const attemptSegs = buildPracticeAttemptSegments(entry);
     const directRight = attemptSegs[0].value;
     const neededRetry = attemptSegs[1].value + attemptSegs[2].value;
@@ -72,7 +75,7 @@ export function buildProgressHtmlReport({ profile, customMessage, unshownPractic
         <div class="card-head">
           <div>
             <h3>${escapeHtml(entry.Operation)}</h3>
-            <div class="meta">Aufgabenserie · Bereich ${escapeHtml(entry.Zahlenbereich)} · ${formatDateGerman(dayKey)}, ${formatTimeFromIso(entry.Zeit)} Uhr</div>
+            <div class="meta">Aufgabenserie, Bereich ${escapeHtml(entry.Zahlenbereich)}, ${formatDateGerman(dayKey)}, ${formatTimeFromIso(entry.Zeit)} Uhr</div>
           </div>
           <span class="tag">${directRight}/10 im 1. Versuch</span>
         </div>
@@ -112,7 +115,7 @@ export function buildProgressHtmlReport({ profile, customMessage, unshownPractic
         <div class="card-head">
           <div>
             <h3>Prüfung: ${escapeHtml(entry.Operation)}</h3>
-            <div class="meta">Bereich ${escapeHtml(entry.Zahlenbereich)} · Zeit ${escapeHtml(entry.VerwendeteZeit)} / ${escapeHtml(entry.GegebeneZeit)} · ${formatDateGerman(dayKey)}</div>
+            <div class="meta">Bereich ${escapeHtml(entry.Zahlenbereich)}, Zeit ${escapeHtml(entry.VerwendeteZeit)} / ${escapeHtml(entry.GegebeneZeit)}, ${formatDateGerman(dayKey)}</div>
           </div>
           <span class="tag grade">Note ${escapeHtml(entry.Note)} (${escapeHtml(entry.ErreichtePunkte)}/10)</span>
         </div>
@@ -135,13 +138,13 @@ export function buildProgressHtmlReport({ profile, customMessage, unshownPractic
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lernfortschritt – ${escapeHtml(childName)} (${todayStr})</title>
+  <title>Lernfortschritt von ${escapeHtml(childName)} (${todayStr})</title>
   <style>
     body { margin:0; padding:24px 16px; background:#F5F3EE; color:#252826; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.5; }
     .wrap { max-width:680px; margin:0 auto; }
     .header { background:#FCFBF8; border:1px solid #DFD9CC; border-radius:14px; padding:20px; margin-bottom:18px; }
     h1 { margin:0 0 6px; font-size:22px; color:#252826; }
-    h2 { font-size:13px; text-transform:uppercase; letter-spacing:0.06em; color:#828783; margin:22px 0 10px; }
+    h2 { font-size:13px; text-transform:uppercase; letter-spacing:0.06em; color:#767B77; margin:22px 0 10px; }
     h3 { margin:0; font-size:16px; }
     .meta { font-size:13px; color:#5B605C; margin-top:2px; }
     .note-box { margin-top:14px; padding:12px 14px; background:#E6EEE8; border-left:3px solid #526E5C; border-radius:0 8px 8px 0; font-size:14px; white-space:pre-wrap; }
@@ -151,15 +154,15 @@ export function buildProgressHtmlReport({ profile, customMessage, unshownPractic
     .tag.grade { background:#F3EBDE; color:#8A6434; }
     .pie-row { display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:10px 0 14px; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
-    th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.04em; color:#828783; padding:6px 8px; border-bottom:1.5px solid #DFD9CC; }
-    footer { text-align:center; font-size:12px; color:#828783; margin-top:24px; }
+    th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.04em; color:#767B77; padding:6px 8px; border-bottom:1.5px solid #DFD9CC; }
+    footer { text-align:center; font-size:12px; color:#767B77; margin-top:24px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header">
       <h1>Lernfortschritt von ${escapeHtml(childName)}</h1>
-      <div class="meta">Für ${escapeHtml(parentName)} · Erstellt am ${todayStr} · ${unshownPractice.length} Aufgabenserie(n), ${unshownExams.length} Prüfung(en)</div>
+      <div class="meta">Für ${escapeHtml(parentName)}, erstellt am ${todayStr} (${unshownPractice.length} Aufgabenserien, ${unshownExams.length} Prüfungen)</div>
       ${customMessage && customMessage.trim() ? `<div class="note-box">${escapeHtml(customMessage.trim())}</div>` : ''}
     </div>
 
@@ -184,48 +187,78 @@ export function downloadHtmlFile(htmlContent, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+async function postEmailPayload(payload) {
+  const resp = await fetch(SEND_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  let data = {};
+  try {
+    data = await resp.json();
+  } catch {
+    data = {};
+  }
+  if (!resp.ok || !data.ok) {
+    throw new Error(data.error || `Server-Antwort ${resp.status}`);
+  }
+  return data;
+}
+
 /**
- * Teilt die HTML-Datei nativ (auf Mobilgeräten via Web Share API) oder lädt sie herunter
- * und öffnet gleichzeitig den E-Mail-Entwurf (mailto:) an das Elternteil.
+ * Sendet die E-Mail direkt ueber die Netlify Function ohne eine Mail-App zu oeffnen.
+ * Im Offline-Modus wird der Bericht zwischengespeichert und bei Verbindung automatisch gesendet.
  */
 export async function sendProgressToParent({ profile, customMessage, unshownPractice, unshownExams }) {
-  const html = buildProgressHtmlReport({ profile, customMessage, unshownPractice, unshownExams });
-  const today = getTodayKey();
-  const safeName = (profile.userName || 'Lernfortschritt').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, '_');
-  const filename = `Lernfortschritt_${safeName}_${today}.html`;
-
-  const subject = `Lernfortschritt von ${profile.userName || 'mir'} (${formatDateGerman(today)})`;
-  const summaryLines = [
-    customMessage && customMessage.trim() ? customMessage.trim() : `Hallo ${profile.parentName || ''}, hier ist mein neuer Lernfortschritt:`,
-    '',
-    `Neue Aufgabenserien: ${unshownPractice.length}`,
-    `Neue Prüfungen: ${unshownExams.length}`,
-    '',
-    `Die vollständige Übersicht mit allen Kuchendiagrammen befindet sich in der HTML-Datei "${filename}".`
-  ].join('\n');
-
-  // 1. Versuch: Natives Teilen mit HTML-Dateianhang (ideal auf iOS/Android)
-  try {
-    const file = new File([html], filename, { type: 'text/html' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        title: subject,
-        text: summaryLines,
-        files: [file]
-      });
-      return { method: 'share', filename };
-    }
-  } catch (err) {
-    if (err && err.name === 'AbortError') {
-      return { method: 'cancelled', filename };
-    }
+  if (!profile.parentEmail) {
+    return {
+      ok: false,
+      status: 'missing_email',
+      error: 'Bitte trage zuerst die Eltern-E-Mail im Konto-Menü ein.'
+    };
   }
 
-  // 2. Fallback (Desktop & Browser ohne File-Share): HTML herunterladen + Mail-Entwurf öffnen
-  downloadHtmlFile(html, filename);
-  const to = encodeURIComponent(profile.parentEmail || '');
-  const mailtoUrl = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summaryLines)}`;
-  window.location.href = mailtoUrl;
+  const htmlReport = buildProgressHtmlReport({ profile, customMessage, unshownPractice, unshownExams });
+  const today = getTodayKey();
+  const safeName = (profile.userName || 'Lernfortschritt').replace(/[^a-zA-Z0-9äöüÄÖÜ_-]/g, '_');
+  const filename = `Lernfortschritt_${safeName}_${today}.html`;
+  const subject = `Lernfortschritt von ${profile.userName || 'mir'} (${formatDateGerman(today)})`;
 
-  return { method: 'mailto', filename };
+  const payload = {
+    to: profile.parentEmail,
+    replyTo: profile.userEmail || undefined,
+    subject,
+    htmlReport,
+    filename
+  };
+
+  if (!navigator.onLine) {
+    queuePendingEmail(payload);
+    return { ok: true, status: 'queued', filename };
+  }
+
+  try {
+    await postEmailPayload(payload);
+    return { ok: true, status: 'sent', filename };
+  } catch (err) {
+    return { ok: false, status: 'error', error: err.message, filename, htmlReport };
+  }
+}
+
+export async function flushPendingEmails() {
+  if (!navigator.onLine) return 0;
+  const pending = getPendingEmails();
+  if (!pending.length) return 0;
+
+  let sentCount = 0;
+  for (const item of pending) {
+    try {
+      await postEmailPayload(item.payload);
+      removePendingEmail(item.id);
+      sentCount++;
+    } catch {
+      // Bleibt in der Warteschlange fuer den naechsten Online-Versuch
+    }
+  }
+  return sentCount;
 }

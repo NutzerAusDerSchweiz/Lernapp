@@ -11,7 +11,8 @@ import {
 } from '../storage.js';
 import {
   FRACTION_TUTORIAL_STEPS,
-  POWERS_ROOTS_TUTORIAL_STEPS
+  POWERS_TUTORIAL_STEPS,
+  ROOTS_TUTORIAL_STEPS
 } from '../tutorials.js';
 import {
   buildPracticeAttemptSegments,
@@ -28,12 +29,15 @@ function formatMMSS(totalSeconds) {
 }
 
 export function renderTutorialView(container, app, tutorialId, onComplete) {
-  const steps = tutorialId === 'division_profi'
-    ? FRACTION_TUTORIAL_STEPS
-    : POWERS_ROOTS_TUTORIAL_STEPS;
-  const title = tutorialId === 'division_profi'
-    ? 'Bruch-Tutorial'
-    : 'Potenzen & Wurzeln';
+  let steps = POWERS_TUTORIAL_STEPS;
+  let title = 'Potenzen: Erklärung';
+  if (tutorialId === 'division_profi') {
+    steps = FRACTION_TUTORIAL_STEPS;
+    title = 'Bruch-Tutorial';
+  } else if (tutorialId === 'wurzel') {
+    steps = ROOTS_TUTORIAL_STEPS;
+    title = 'Wurzeln: Erklärung';
+  }
 
   let stepIdx = 0;
 
@@ -109,10 +113,12 @@ export function renderSessionView(container, app, config) {
   }
 }
 
-function renderTaskPromptHtml(task) {
+function renderTaskPromptHtml(task, savedInput = null) {
   if (task.type === 'fraction') {
+    const zVal = savedInput ? String(savedInput.numerator ?? '') : '';
+    const nVal = savedInput ? String(savedInput.denominator ?? '') : '';
     return `
-      <div class="fraction-equation" aria-label="Bruch ${task.numerator} durch ${task.denominator} kürzen">
+      <div class="fraction-equation" aria-label="Bruch ${task.numerator} durch ${task.denominator} kuerzen">
         <div class="fraction-static">
           <span>${formatGermanNumber(task.numerator)}</span>
           <span class="frac-bar"></span>
@@ -128,6 +134,7 @@ function renderTaskPromptHtml(task) {
             autocomplete="off"
             placeholder="Zähler"
             aria-label="Zähler"
+            value="${zVal.replace(/"/g, '&quot;')}"
           />
           <span class="fraction-input-bar" aria-hidden="true"></span>
           <input
@@ -138,6 +145,7 @@ function renderTaskPromptHtml(task) {
             autocomplete="off"
             placeholder="Nenner"
             aria-label="Nenner"
+            value="${nVal.replace(/"/g, '&quot;')}"
           />
         </div>
       </div>
@@ -146,6 +154,7 @@ function renderTaskPromptHtml(task) {
 
   const expr = task.displayHtml || task.display;
   const inputMode = task.plainText.includes(':') ? 'decimal' : 'numeric';
+  const val = savedInput ? String(savedInput.value ?? '') : '';
   return `
     <div class="task-expression">${expr}</div>
     <input
@@ -156,6 +165,7 @@ function renderTaskPromptHtml(task) {
       autocomplete="off"
       placeholder="Ergebnis"
       aria-label="Ergebnis"
+      value="${val.replace(/"/g, '&quot;')}"
     />
   `;
 }
@@ -194,6 +204,7 @@ function runPracticeSession(container, app, config, operationLabel, tasks) {
   const queue = states.map((_, i) => i);
   let feedback = null; // { type: 'success'|'error'|'hint', text }
   let awaitingNext = false;
+  let lastWrongInput = null;
 
   const render = () => {
     const solvedCount = states.filter((s) => s.solved).length;
@@ -212,7 +223,8 @@ function runPracticeSession(container, app, config, operationLabel, tasks) {
 
     const currentIdx = queue[0];
     const current = states[currentIdx];
-    const isRetry = current.attempts > 0;
+    const isRetry = awaitingNext ? current.attempts > 1 : current.attempts > 0;
+    const shownAttemptNum = awaitingNext ? current.attempts : current.attempts + 1;
 
     app.setHeader({
       title: operationLabel,
@@ -235,10 +247,10 @@ function runPracticeSession(container, app, config, operationLabel, tasks) {
 
         <form id="task-form" class="task-card" novalidate>
           <span class="task-badge ${isRetry ? 'retry' : ''}">
-            ${isRetry ? `Wiederholung · Versuch ${current.attempts + 1}` : `Aufgabe ${current.task.id} von 10`}
+            ${isRetry ? `Wiederholung · Versuch ${shownAttemptNum}` : `Aufgabe ${current.task.id} von 10`}
           </span>
 
-          ${renderTaskPromptHtml(current.task)}
+          ${renderTaskPromptHtml(current.task, awaitingNext ? lastWrongInput : null)}
 
           ${feedback ? `<div class="feedback-banner ${feedback.type}">${feedback.text}</div>` : ''}
 
@@ -257,7 +269,6 @@ function runPracticeSession(container, app, config, operationLabel, tasks) {
       container.querySelector('#submit-btn').focus({ preventScroll: true });
     } else {
       focusTaskInput(container, current.task);
-      // Bei Bruch: Enter im Zähler springt in den Nenner
       const zInput = container.querySelector('#input_zaehler');
       const nInput = container.querySelector('#input_nenner');
       if (zInput && nInput) {
@@ -273,8 +284,12 @@ function runPracticeSession(container, app, config, operationLabel, tasks) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       if (awaitingNext) {
+        // Erst nach Klick auf "Weiter" wird die falsche Aufgabe ans Ende verschoben und die naechste angezeigt.
+        const failedIdx = queue.shift();
+        queue.push(failedIdx);
         feedback = null;
         awaitingNext = false;
+        lastWrongInput = null;
         render();
         return;
       }
@@ -289,16 +304,17 @@ function runPracticeSession(container, app, config, operationLabel, tasks) {
       }
 
       current.attempts += 1;
-      queue.shift();
 
       if (res.correct) {
+        queue.shift();
         current.solved = true;
         feedback = null;
         awaitingNext = false;
+        lastWrongInput = null;
         render();
       } else {
-        // Falsch gelöst: merken und am Ende der Serie nochmals stellen
-        queue.push(currentIdx);
+        // Aufgabe bleibt stehen bis zum Klick auf "Weiter".
+        lastWrongInput = input;
         feedback = {
           type: res.status === 'not_simplified' ? 'hint' : 'error',
           text: res.message
@@ -544,7 +560,7 @@ function renderExamSummary(container, app, config, entry, tasks, answers) {
             <div class="result-row">
               <div>
                 <div class="result-task">${t.display} = ${solText}</div>
-                <div style="font-size:0.78rem;color:#5B605C;">Deine Antwort: ${ans.raw || '—'}</div>
+                <div style="font-size:0.78rem;color:#5B605C;">Deine Antwort: ${ans.raw || '-'}</div>
               </div>
               <span class="pill ${ans.correct ? 'pill-ok' : 'pill-err'}">${ans.correct ? 'Richtig' : 'Falsch'}</span>
             </div>

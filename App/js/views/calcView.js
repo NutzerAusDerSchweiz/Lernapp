@@ -1,4 +1,147 @@
-// Ruhiger, gut bedienbarer Taschenrechner ohne eval()
+// Erweiterter Taschenrechner mit x^y, x^2, Wurzel, Pi, Klammern, Prozent und 1/x (ohne eval).
+
+function tokenizeExpression(expr) {
+  const tokens = [];
+  let i = 0;
+  const s = expr.replace(/\s+/g, '');
+
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\d/.test(ch) || ch === ',' || ch === '.') {
+      let numStr = '';
+      while (i < s.length && (/\d/.test(s[i]) || s[i] === ',' || s[i] === '.')) {
+        numStr += s[i] === ',' ? '.' : s[i];
+        i++;
+      }
+      const val = Number(numStr);
+      if (Number.isNaN(val)) return null;
+      tokens.push({ type: 'num', value: val });
+      continue;
+    }
+    if (ch === 'π') {
+      tokens.push({ type: 'num', value: Math.PI });
+      i++;
+      continue;
+    }
+    if (['+', '−', '-', '×', '*', '÷', '/', '^', '(', ')', '√', '%'].includes(ch)) {
+      const norm = ch === '−' ? '-' : ch === '×' ? '*' : ch === '÷' ? '/' : ch;
+      tokens.push({ type: 'op', value: norm });
+      i++;
+      continue;
+    }
+    return null;
+  }
+
+  // Implizite Multiplikation einfuegen (z. B. 2π, 2(3+1), )(, π2)
+  const out = [];
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const curr = tokens[idx];
+    const prev = out[out.length - 1];
+    if (prev) {
+      const prevEndsValue = prev.type === 'num' || (prev.type === 'op' && (prev.value === ')' || prev.value === '%'));
+      const currStartsValue = curr.type === 'num' || (curr.type === 'op' && (curr.value === '(' || curr.value === '√'));
+      if (prevEndsValue && currStartsValue) {
+        out.push({ type: 'op', value: '*' });
+      }
+    }
+    out.push(curr);
+  }
+  return out;
+}
+
+function evaluateExpression(expr) {
+  const tokens = tokenizeExpression(expr);
+  if (!tokens || tokens.length === 0) return NaN;
+  let pos = 0;
+
+  const peek = () => tokens[pos];
+  const consume = () => tokens[pos++];
+
+  function parseAddSub() {
+    let left = parseMulDiv();
+    while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = consume().value;
+      const right = parseMulDiv();
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  }
+
+  function parseMulDiv() {
+    let left = parsePower();
+    while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+      const op = consume().value;
+      const right = parsePower();
+      if (op === '/' && right === 0) return NaN;
+      left = op === '*' ? left * right : left / right;
+    }
+    return left;
+  }
+
+  function parsePower() {
+    let base = parseUnary();
+    if (peek() && peek().type === 'op' && peek().value === '^') {
+      consume();
+      const exp = parsePower();
+      return Math.pow(base, exp);
+    }
+    return base;
+  }
+
+  function parseUnary() {
+    if (peek() && peek().type === 'op' && peek().value === '-') {
+      consume();
+      return -parseUnary();
+    }
+    if (peek() && peek().type === 'op' && peek().value === '+') {
+      consume();
+      return parseUnary();
+    }
+    if (peek() && peek().type === 'op' && peek().value === '√') {
+      consume();
+      const val = parseUnary();
+      return val < 0 ? NaN : Math.sqrt(val);
+    }
+    return parsePostfix();
+  }
+
+  function parsePostfix() {
+    let val = parsePrimary();
+    while (peek() && peek().type === 'op' && peek().value === '%') {
+      consume();
+      val = val / 100;
+    }
+    return val;
+  }
+
+  function parsePrimary() {
+    const tok = peek();
+    if (!tok) return NaN;
+    if (tok.type === 'num') {
+      consume();
+      return tok.value;
+    }
+    if (tok.type === 'op' && tok.value === '(') {
+      consume();
+      const val = parseAddSub();
+      if (peek() && peek().type === 'op' && peek().value === ')') {
+        consume();
+      }
+      return val;
+    }
+    return NaN;
+  }
+
+  const result = parseAddSub();
+  if (pos < tokens.length) return NaN;
+  return result;
+}
+
+function formatNumber(num) {
+  if (!Number.isFinite(num)) return 'Fehler';
+  const rounded = Math.round(num * 1e10) / 1e10;
+  return String(rounded).replace('.', ',');
+}
 
 export function renderCalcView(container, app) {
   app.setHeader({
@@ -7,137 +150,100 @@ export function renderCalcView(container, app) {
     showBack: false
   });
 
-  let current = '0';
-  let previous = null;
-  let operator = null;
-  let resetNext = false;
-  let exprDisplay = '';
-
-  const formatOut = (num) => {
-    if (!Number.isFinite(num)) return 'Fehler';
-    const rounded = Math.round(num * 1e10) / 1e10;
-    return String(rounded).replace('.', ',');
-  };
-
-  const toNumber = (str) => Number(String(str).replace(',', '.'));
-
-  const compute = (a, b, op) => {
-    switch (op) {
-      case '+': return a + b;
-      case '−': return a - b;
-      case '×': return a * b;
-      case '÷': return b === 0 ? NaN : a / b;
-      default: return b;
-    }
-  };
+  let expression = '';
+  let lastResult = '';
+  let justEvaluated = false;
 
   const updateDisplay = () => {
     const exprEl = container.querySelector('#calc-expr');
     const valEl = container.querySelector('#calc-value');
-    if (exprEl) exprEl.textContent = exprDisplay;
-    if (valEl) valEl.textContent = current;
+    if (exprEl) exprEl.textContent = lastResult;
+    if (valEl) valEl.textContent = expression || '0';
+  };
+
+  const append = (token) => {
+    const isBinaryOp = ['+', '−', '×', '÷', '^'].includes(token);
+    if (expression === 'Fehler') {
+      expression = '';
+      lastResult = '';
+    }
+    if (justEvaluated) {
+      if (isBinaryOp || token === '%' || token === '^2') {
+        justEvaluated = false;
+      } else {
+        expression = '';
+        lastResult = '';
+        justEvaluated = false;
+      }
+    }
+
+    if (token === '^2') {
+      if (!expression) expression = '0';
+      expression += '^2';
+      updateDisplay();
+      return;
+    }
+
+    if (token === 'INV') {
+      const val = evaluateExpression(expression || '0');
+      lastResult = `1 ÷ (${expression || '0'}) =`;
+      expression = val === 0 || Number.isNaN(val) ? 'Fehler' : formatNumber(1 / val);
+      justEvaluated = true;
+      updateDisplay();
+      return;
+    }
+
+    if (token === 'SIGN') {
+      if (!expression || expression === '0') return;
+      if (expression.startsWith('−')) expression = expression.slice(1);
+      else expression = `−${expression}`;
+      updateDisplay();
+      return;
+    }
+
+    if (token === ',') {
+      const lastChunk = expression.split(/[+−×÷^()√%]/).pop() || '';
+      if (lastChunk.includes(',')) return;
+      expression += lastChunk === '' ? '0,' : ',';
+      updateDisplay();
+      return;
+    }
+
+    expression += token;
+    updateDisplay();
   };
 
   const handleKey = (key) => {
     if (key === 'C') {
-      current = '0';
-      previous = null;
-      operator = null;
-      resetNext = false;
-      exprDisplay = '';
+      expression = '';
+      lastResult = '';
+      justEvaluated = false;
       updateDisplay();
       return;
     }
 
     if (key === 'BACK') {
-      if (resetNext || current === 'Fehler') {
-        current = '0';
-        resetNext = false;
-      } else if (current.length <= 1 || (current.length === 2 && current.startsWith('-'))) {
-        current = '0';
+      if (justEvaluated || expression === 'Fehler') {
+        expression = '';
+        justEvaluated = false;
       } else {
-        current = current.slice(0, -1);
+        expression = expression.slice(0, -1);
       }
-      updateDisplay();
-      return;
-    }
-
-    if (key === 'SIGN') {
-      if (current === '0' || current === 'Fehler') return;
-      current = current.startsWith('-') ? current.slice(1) : `-${current}`;
-      updateDisplay();
-      return;
-    }
-
-    if (key === 'SQRT') {
-      const val = toNumber(current);
-      exprDisplay = `√(${current})`;
-      current = val < 0 ? 'Fehler' : formatOut(Math.sqrt(val));
-      resetNext = true;
-      updateDisplay();
-      return;
-    }
-
-    if (key === 'SQ') {
-      const val = toNumber(current);
-      exprDisplay = `(${current})²`;
-      current = formatOut(val * val);
-      resetNext = true;
-      updateDisplay();
-      return;
-    }
-
-    if (['+', '−', '×', '÷'].includes(key)) {
-      if (current === 'Fehler') return;
-      const val = toNumber(current);
-      if (previous !== null && operator && !resetNext) {
-        const res = compute(previous, val, operator);
-        previous = res;
-        current = formatOut(res);
-      } else {
-        previous = val;
-      }
-      operator = key;
-      exprDisplay = `${formatOut(previous)} ${operator}`;
-      resetNext = true;
       updateDisplay();
       return;
     }
 
     if (key === '=') {
-      if (previous === null || !operator) return;
-      const val = toNumber(current);
-      exprDisplay = `${formatOut(previous)} ${operator} ${current} =`;
-      const res = compute(previous, val, operator);
-      current = formatOut(res);
-      previous = null;
-      operator = null;
-      resetNext = true;
+      if (!expression) return;
+      const val = evaluateExpression(expression);
+      lastResult = `${expression} =`;
+      expression = formatNumber(val);
+      justEvaluated = true;
       updateDisplay();
       return;
     }
 
-    if (key === ',') {
-      if (resetNext || current === 'Fehler') {
-        current = '0,';
-        resetNext = false;
-      } else if (!current.includes(',')) {
-        current += ',';
-      }
-      updateDisplay();
-      return;
-    }
-
-    // Ziffern 0-9
-    if (/^\d$/.test(key)) {
-      if (resetNext || current === '0' || current === 'Fehler') {
-        current = key;
-        resetNext = false;
-      } else if (current.length < 14) {
-        current += key;
-      }
-      updateDisplay();
-    }
+    append(key);
   };
 
   container.innerHTML = `
@@ -149,31 +255,38 @@ export function renderCalcView(container, app) {
 
       <div class="calc-grid">
         <button class="calc-key action" data-k="C" type="button">C</button>
-        <button class="calc-key op" data-k="SQRT" type="button">√</button>
-        <button class="calc-key op" data-k="SQ" type="button">x²</button>
-        <button class="calc-key op" data-k="÷" type="button">÷</button>
+        <button class="calc-key op" data-k="(" type="button">(</button>
+        <button class="calc-key op" data-k=")" type="button">)</button>
+        <button class="calc-key action" data-k="BACK" type="button" aria-label="Löschen">⌫</button>
+
+        <button class="calc-key op" data-k="^2" type="button">x²</button>
+        <button class="calc-key op" data-k="^" type="button">xʸ</button>
+        <button class="calc-key op" data-k="√" type="button">√</button>
+        <button class="calc-key op" data-k="π" type="button">π</button>
 
         <button class="calc-key" data-k="7" type="button">7</button>
         <button class="calc-key" data-k="8" type="button">8</button>
         <button class="calc-key" data-k="9" type="button">9</button>
-        <button class="calc-key op" data-k="×" type="button">×</button>
+        <button class="calc-key op" data-k="÷" type="button">÷</button>
 
         <button class="calc-key" data-k="4" type="button">4</button>
         <button class="calc-key" data-k="5" type="button">5</button>
         <button class="calc-key" data-k="6" type="button">6</button>
-        <button class="calc-key op" data-k="−" type="button">−</button>
+        <button class="calc-key op" data-k="×" type="button">×</button>
 
         <button class="calc-key" data-k="1" type="button">1</button>
         <button class="calc-key" data-k="2" type="button">2</button>
         <button class="calc-key" data-k="3" type="button">3</button>
-        <button class="calc-key op" data-k="+" type="button">+</button>
+        <button class="calc-key op" data-k="−" type="button">−</button>
 
         <button class="calc-key" data-k="SIGN" type="button">±</button>
         <button class="calc-key" data-k="0" type="button">0</button>
         <button class="calc-key" data-k="," type="button">,</button>
-        <button class="calc-key equals" data-k="=" type="button">=</button>
+        <button class="calc-key op" data-k="+" type="button">+</button>
 
-        <button class="calc-key op span-2" data-k="BACK" type="button" style="grid-column:span 4;">Letzte Ziffer löschen</button>
+        <button class="calc-key op" data-k="%" type="button">%</button>
+        <button class="calc-key op" data-k="INV" type="button">1/x</button>
+        <button class="calc-key equals span-2" data-k="=" type="button">=</button>
       </div>
     </div>
   `;

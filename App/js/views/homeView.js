@@ -81,7 +81,8 @@ export function renderCategorySetup(container, app, config) {
     });
 
     const needsFractionTutorial = isDivision && state.subMenu === 'profi' && !tutStatus.division_profi;
-    const needsPowersTutorial = isGroup2 && !tutStatus.potenzen_wurzeln;
+    const needsGroup2Tutorial = isGroup2 && !tutStatus[operation];
+    const group2TutLabel = operation === 'potenzen' ? 'Potenzen' : 'Wurzeln';
 
     container.innerHTML = `
       ${isDivision ? `
@@ -115,14 +116,14 @@ export function renderCategorySetup(container, app, config) {
       ` : `
         <section class="section">
           <div class="card">
-            <h3 class="card-title">Schritt 1: Erklärung (10 Teile)</h3>
+            <h3 class="card-title">Schritt 1: ${group2TutLabel}-Erklärung (5 Schritte)</h3>
             <p class="card-desc">
-              Lerne in 10 kurzen Schritten, wozu Potenzen und Wurzeln gut sind und wie du sie im Kopf berechnest.
+              Lerne in 5 kurzen Schritten mit Grafiken, wie ${group2TutLabel} funktionieren und wie du sie im Kopf berechnest.
             </p>
             <div style="margin-top:12px;">
               <button id="open-group2-tut" class="btn btn-secondary btn-full" type="button">
                 ${ICONS.book}
-                <span>${tutStatus.potenzen_wurzeln ? 'Erklärung noch einmal ansehen' : 'Erklärung starten'}</span>
+                <span>${tutStatus[operation] ? 'Erklärung noch einmal ansehen' : 'Erklärung starten'}</span>
               </button>
             </div>
           </div>
@@ -164,7 +165,7 @@ export function renderCategorySetup(container, app, config) {
             </p>
           ` : `
             <p class="card-desc" style="margin-bottom:12px;">
-              10 Aufgaben auf Zeit ohne Wiederholung. Auswertung und Note (1–6) am Ende.
+              10 Aufgaben auf Zeit ohne Wiederholung. Auswertung und Note (1 bis 6) am Ende.
             </p>
             <div class="field">
               <label class="field-label">Zeitlimit einstellen (Minuten : Sekunden)</label>
@@ -182,7 +183,7 @@ export function renderCategorySetup(container, app, config) {
         <button id="start-session-btn" class="btn btn-primary btn-full" type="button">
           ${needsFractionTutorial
             ? 'Zuerst Bruch-Tutorial starten'
-            : needsPowersTutorial
+            : needsGroup2Tutorial
               ? 'Zuerst Erklärung starten'
               : state.mode === 'exam'
                 ? 'Prüfung starten'
@@ -253,7 +254,7 @@ export function renderCategorySetup(container, app, config) {
     const g2TutBtn = container.querySelector('#open-group2-tut');
     if (g2TutBtn) {
       g2TutBtn.addEventListener('click', () => {
-        app.openTutorial('potenzen_wurzeln', () => launchSeries());
+        app.openTutorial(operation, () => launchSeries());
       });
     }
 
@@ -262,8 +263,8 @@ export function renderCategorySetup(container, app, config) {
         app.openTutorial('division_profi', () => launchSeries());
         return;
       }
-      if (needsPowersTutorial) {
-        app.openTutorial('potenzen_wurzeln', () => launchSeries());
+      if (needsGroup2Tutorial) {
+        app.openTutorial(operation, () => launchSeries());
         return;
       }
       launchSeries();

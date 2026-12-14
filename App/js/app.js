@@ -4,6 +4,7 @@ import { renderTutorialView, renderSessionView } from './views/sessionView.js';
 import { renderProgressView } from './views/progressView.js';
 import { renderAccountView } from './views/accountView.js';
 import { renderCalcView } from './views/calcView.js';
+import { flushPendingEmails } from './reportGenerator.js';
 
 const mainEl = document.getElementById('app-main');
 const titleEl = document.getElementById('header-title');
@@ -17,6 +18,7 @@ const navItems = document.querySelectorAll('.nav-item');
 let backHandler = null;
 let cleanupFn = null;
 let deferredInstallPrompt = null;
+let installPromptTriggered = false;
 
 function runCleanup() {
   if (typeof cleanupFn === 'function') {
@@ -114,22 +116,10 @@ const app = {
     toastRoot.appendChild(toast);
     setTimeout(() => {
       toast.remove();
-    }, 2800);
-  },
-
-  canInstallPwa() {
-    return Boolean(deferredInstallPrompt);
-  },
-
-  async promptInstallPwa() {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
+    }, 3000);
   }
 };
 
-// Icons in der unteren Navigationsleiste setzen
 document.querySelectorAll('.nav-icon[data-icon]').forEach((el) => {
   const key = el.dataset.icon;
   if (ICONS[key]) el.innerHTML = ICONS[key];
@@ -151,19 +141,41 @@ modalRoot.addEventListener('click', (e) => {
   }
 });
 
+// Automatische PWA-Installation beim ersten Tippen ausloesen (Browser verlangen eine Nutzeraktion)
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
+
+  const triggerAutoInstall = async () => {
+    if (!deferredInstallPrompt || installPromptTriggered) return;
+    installPromptTriggered = true;
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await promptEvent.prompt();
+      await promptEvent.userChoice;
+    } catch {
+      // Browser hat den Dialog unterdrueckt
+    }
+  };
+
+  window.addEventListener('pointerdown', triggerAutoInstall, { once: true });
 });
 
-// Service Worker für Offline-/Flugmodus-Betrieb registrieren
+// Service Worker sofort registrieren, damit alle Dateien automatisch fuer den Flugmodus geladen werden
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Ignorieren, falls z. B. über file:// geöffnet
-    });
-  });
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-// Standard-Startmenü: Home
+// Offline gespeicherte Berichte automatisch senden, sobald wieder Internet vorhanden ist
+async function trySendQueued() {
+  const sent = await flushPendingEmails();
+  if (sent > 0) {
+    app.showToast(`${sent} gespeicherter Bericht automatisch gesendet.`);
+  }
+}
+
+window.addEventListener('online', trySendQueued);
+trySendQueued();
+
 app.navigateTab('home');

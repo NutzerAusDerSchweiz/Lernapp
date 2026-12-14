@@ -4,7 +4,8 @@ const KEYS = {
   PROFILE: 'kopfrechnen_profile_v1',
   DAILY_PRACTICE: 'kopfrechnen_daily_practice_v1',
   DAILY_EXAMS: 'kopfrechnen_daily_exams_v1',
-  TUTORIALS: 'kopfrechnen_tutorials_v1'
+  TUTORIALS: 'kopfrechnen_tutorials_v1',
+  PENDING_EMAILS: 'kopfrechnen_pending_emails_v1'
 };
 
 export function getTodayKey(date = new Date()) {
@@ -58,10 +59,12 @@ export function saveProfile(profile) {
 
 // --- Tutorial-Status ---
 export function getTutorialStatus() {
-  return readJson(KEYS.TUTORIALS, {
-    division_profi: false,
-    potenzen_wurzeln: false
-  });
+  const saved = readJson(KEYS.TUTORIALS, {});
+  return {
+    division_profi: Boolean(saved.division_profi),
+    potenzen: Boolean(saved.potenzen),
+    wurzel: Boolean(saved.wurzel)
+  };
 }
 
 export function markTutorialDone(id) {
@@ -104,6 +107,16 @@ export function savePracticeSeries({ operationLabel, rangeText, tasksWithAttempt
   return { dayKey, entry };
 }
 
+export function deletePracticeEntry(dayKey, idx) {
+  const map = getDailyPracticeMap();
+  if (!Array.isArray(map[dayKey]) || idx < 0 || idx >= map[dayKey].length) return;
+  map[dayKey].splice(idx, 1);
+  if (map[dayKey].length === 0) {
+    delete map[dayKey];
+  }
+  writeJson(KEYS.DAILY_PRACTICE, map);
+}
+
 // --- Tages-Einträge: Prüfungen (Schema wie Prüfung.json) ---
 // Gespeichert als Map { "YYYY-MM-DD": [ Prüfungseintrag, ... ] }
 export function getDailyExamsMap() {
@@ -139,7 +152,7 @@ export function saveExamSeries({
   taskResults.forEach((item, idx) => {
     entry[`Aufgabe${idx + 1}`] = {
       Aufgabe: item.plainText,
-      Ergebnis: item.userAnswer === '' ? '—' : String(item.userAnswer),
+      Ergebnis: item.userAnswer === '' ? '-' : String(item.userAnswer),
       Korrekt: item.correct ? 'Richtig' : 'Falsch'
     };
   });
@@ -149,6 +162,32 @@ export function saveExamSeries({
   map[dayKey].push(entry);
   writeJson(KEYS.DAILY_EXAMS, map);
   return { dayKey, entry };
+}
+
+export function deleteExamEntry(dayKey, idx) {
+  const map = getDailyExamsMap();
+  if (!Array.isArray(map[dayKey]) || idx < 0 || idx >= map[dayKey].length) return;
+  map[dayKey].splice(idx, 1);
+  if (map[dayKey].length === 0) {
+    delete map[dayKey];
+  }
+  writeJson(KEYS.DAILY_EXAMS, map);
+}
+
+// --- Offline-Warteschlange fuer automatischen Mailversand ---
+export function getPendingEmails() {
+  return readJson(KEYS.PENDING_EMAILS, []);
+}
+
+export function queuePendingEmail(payload) {
+  const list = getPendingEmails();
+  list.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, payload });
+  writeJson(KEYS.PENDING_EMAILS, list);
+}
+
+export function removePendingEmail(id) {
+  const list = getPendingEmails().filter((item) => item.id !== id);
+  writeJson(KEYS.PENDING_EMAILS, list);
 }
 
 // --- Ungezeigte Einträge für "Fortschritt zeigen" ---

@@ -1,59 +1,57 @@
-#task
-Erstelle mir eine Lernapp, die folgenden Anforderungen entspricht:
+# Task
 
-Die App soll eine Lernapp für meine kleine Schwestern sein. 
-Sie sollen mit der app Kopfrechnen lernen können. 
+Lernapp für Kopfrechnen (für kleine Schwestern).
 
-#Grundlegendes
+# Grundlegendes
 
-Die App sollte auf netlify hochgeladen werden können, auf dem handy installiert werden können (also auch im flugmodus bedienbar sein nach einmaliger installation)
+- Die App liegt vollständig im Ordner `App/`.
+- Die App kann direkt auf Netlify hochgeladen werden.
+- Die App wird automatisch offline installiert (Service Worker lädt alle Dateien direkt für den Flugmodus, automatischer PWA-Installationsdialog ohne manuelle Abfrage im Konto).
 
-Schreibe alles im App ordner
+# Design und Layout
 
+- Das Layout passt sich an kleine und grosse Handy-Bildschirme an.
+- Touch-Buttons und Schriftgrössen sind ausreichend gross für komfortable Bedienung und gute Lesbarkeit.
+- Matte, augenfreundliche Farben ohne Emojis, ohne Comic-Illustrationen und ohne knallige Farbverläufe.
+- Sparsame Strich-Piktogramme.
 
-#design und Layout
+# Aufbau
 
-Die App sollte ihr Layout an die bildschirmdimension anpassen. Eine meiner Schwestern hat ein kleineres handy als die andere, und ich willl, dass es beide perfekt bedienen können.
-Das Design darf nicht KI mässig aussehen. Keine Emojis, keine Comic style Illustrationen, keine knalligen farben oder farbverläufe, die KI mässig aussehen. Die Farben sollten eher matt aber dafür stilvoll sein. Es soll dem Auge so richtig wohlgefällig sein.
-Es dürfen sparsam piktogramme benützt werden.
+Die Navigation folgt `AI_Wiki/AppStructure.xml` mit einer unteren Menüleiste: Konto, Home (Standard-Startmenü), Lernpfad und Taschenrechner.
 
-#Aufbau
-Die App sollte so aufgebaut sein, wie in der AppStructure.xml detailliert verzeichnet.
+# Aufgabenserie
 
-#Aufgabenserie
-Hier sollten dann jeweils 10 aufgaben der ausgewählten kathegorie zufällig generuert werden. Wenn man eine aufgabe falsch löst, bekommt man die Meldung dass man falsch lag, dann wird die Aufgabe gemerkt, und am ende der serie nochmals gestellt. Dies wiederholt sich so lange, bis man es richtig hat. 
-Die Aufgabenserie enthält immer zehn Aufgaben. Sie werden zufällig generiert 
-Nach dem lösen einer aufgabenserie es dann in der Datenbank abgespeichert werden.
-Man sollte am ende einer Serie ein Kuchendiagram sehen, wie viel prozent der Aufgaben man nach wie vielen versuchen richtig gelöst hat. 
+- Pro Serie werden 10 zufällige Aufgaben der gewählten Kategorie generiert.
+- Bei einer falschen Antwort bleibt die aktuelle Aufgabe mit der Fehlermeldung stehen; erst durch Klick auf "Weiter" wird die nächste Aufgabe angezeigt. Die falsche Aufgabe wird gemerkt und am Ende der Serie wiederholt, bis alle 10 Aufgaben richtig gelöst sind.
+- Nach Abschluss wird die Serie in der lokalen Datenbank gespeichert und als Kuchendiagramm nach Anzahl Versuchen ausgewertet.
 
+# Kopfrechenaufgaben Gruppe 1
 
-#Kopfrechenaufgaben Gruppe 1
-Hier sollten normale Aufgabenserien der jeweiligen kathegorie erstellt werden. Also im eingestellten zahlenbereich. wenn man bis 1000000 ausgewählt hat, müssen es nicht 6 stellige zahlen sien, es drüfen einfach maximal sechstellige zahlen sein.
+- Addition, Subtraktion, Multiplikation und Division in den Zahlenbereichen bis 10, 100, 1000, 10000, 100000 und 1000000 (maximal so viele Stellen, nicht zwingend immer volle Stellenzahl).
+- Multiplikation und Division ab mehr als dreistelligen Zahlen: beide Operanden dürfen zusammen maximal 6 signifikante Ziffern haben.
+- Division Anfänger: `x : y =`, Divisor niemals 0, Ergebnis maximal eine Nachkommastelle.
+- Division Profi: 5-schrittiges Bruch-Tutorial mit Grafiken vor den Aufgaben, danach Brüche kürzen mit zwei separaten Eingabefeldern (Zähler und Nenner) über einem Bruchstrich.
 
-Bei Multiplikation und Division sollte es ab mehr als dreistelligen aufgaben keine extrem schwierigen rechnungen geben, beispielsweise 32983*77625 soll es nicht geben. mach es einfach so, dass insgesamt maximal 6 signifikante ziffern vorkommen dürfen. also 34600 * 21400 ist okay, wohingegen 3100 * 214010 nicht erlaubt ist. Bei der division sollte es zwei menus geben. einmal anfänger, hier sind einfach normale x : y =  aufgaben, hierbei darf der nenner nie 0 sein. es sollte auch keine zahlen mit einem ergebnis mit mehr als einer dezimalstelle geben. 
-Es sollte aber ein Profi menu geben, bei dem mit brüchen gearbeitet wird. hier sollten sie die brüche kürzen und das ergebnisfeld ist auch ein bruchstrich mit einem eingabefeld im zähler und einem eingabefeld im nenner. Es sollen sovereänte eingabefelder sein, die keine schreibweise in einem textfeld simulieren. es ist ein echtes eingabefeld für einen zähler und ein echtes eingabefeld für einen nenner. Bei der Profiversion sollte es aber erst ein Tutorial geben, bei dem einem das konzept eines bruches in 5 schritten erklärt wird.
+# Aufgaben Gruppe 2
 
-#Aufgaben Gruppe 2
+- Getrennte 5-schrittige Tutorials für Potenzen und für Wurzeln mit fachlich korrekten Begriffen (z. B. Basis, Exponent, Potenzwert, multiplizieren, Radikand, Wurzelexponent) und eigener SVG-Grafik auf jeder Slide.
+- Einfache Aufgaben mit ausschliesslich positiven ganzen Zahlen als Ergebnis.
+- Potenzen: Exponent maximal 5; bei Basen grösser als 10 maximal Exponent 2.
+- Wurzeln: exakt umgekehrt.
 
-Bei den Potenzen und Wurzeln sollte erst ein zehnteiliges tutorial sein, beidem jeweils beschrieben wird, wozu die wurzel gut ist, und wozu die potenzen gut sind, und wie man sie berechnet. Dann sollten einfache aufgaben generiert werden, bei denen ausschlieslich positive ganze zahlen als ergebnis rauskommen. Bei den Potenzen nicht über ⁵ gehen und bei zahlen von höher als 10 nicht über ² gehen. 
-Bei den wurzeln genau das gleiche, einfach umgekehrt. 
+# Prüfung
 
-#prüfung
+- 10 Aufgaben der gewählten Kategorie mit manuell einstellbarem Zeitlimit.
+- Keine Wiederholung, Auswertung erst am Ende.
+- Notenberechnung: `erreichte Punkte / maximale Punkte * 5 + 1`.
 
-Bei der Prüfung sollte immer eine Aufgabenserie der ausgewählten kathegorie ersastellt werden. Die Prüfung ist allerdings zeitlich begrenzt. Diese Zeit soll manuell eingestellt werden können.  Hier können die Aufgaben nicht wiedrholt werden und erstam ende sieht man die auswertung. Die Note wird mit der formel erreichte punkte / maximale punkte * 5 + 1 berechnet.
+# Lernfortschritt, Löschen und automatischer E-Mail-Versand
 
+- Tägliche Einträge für Aufgabenserien (`Aufgabeneintrag.json`) und Prüfungen (`Prüfung.json`).
+- Tagesdiagramm der gelösten Aufgaben.
+- Einzelne Aufgabenserien und Prüfungen können im Lernpfad nach vorheriger Bestätigungsfrage gelöscht werden.
+- Button "Fortschritt zeigen": erlaubt einen eigenen Mailtext, erstellt einen übersichtlichen HTML-Bericht mit Kuchendiagramm pro Serie und sendet die E-Mail automatisch im Hintergrund über die Netlify Function (`/.netlify/functions/send-progress`), ohne dass die Mail-App geöffnet werden muss (im Offline-Modus erfolgt automatischer Versand bei nächster Internetverbindung). Danach wird `Eltern_Gezeigt` auf `"True"` gesetzt.
 
-#Lernfortschritt algorithmus
+# Taschenrechner
 
-Im lernpfad sollte für jeden Tag bei dem die App benützt wird, ein neuer eintrag gemacht werden. Der eintrag sollte sich beim abschliessen jeder zehnerserie aktualisieren. Das JSON Objekt soll so aufgebaut sein wie im Aufgabeneintrag.json 
-
-Paralleel dazu sollte es die selbe liste mit prüfungen geben. Hier wird das resultat so gespeichert, wie im Prüfung.json.
-
-Man sollte ein Diagram haben bei dem gezeigt wird, wie viele Aufgaben man an jedem Tag gelöst hat.
-
-
-Mit einem Button Fortschritt Zeigen" soll eine Mail entworfen werden, und an das Elternteil gesendet werden. Man soll noch die möglichkeit haben, ein text in die mail zu schreiben. Die ergebnisse sollten als html datei versendet werden, damit es schön übersichtlich ist. es sollte auch bei jedem Serie ein Kuchendiagram zu sehen sein, bei dem der prozentuale anteil der richtigen und falschen aufgaben verzeichnet wird. Nach dem senden wird das Gezeigt Feld im Json auf True gesetzt, und man kann es nicht mehr senden.
-
-
-
-
+- Enthält Grundrechenarten, `x²`, `xʸ`, `√`, `π`, Klammern `( )`, Vorzeichenwechsel `±`, `%`, `1/x`, Löschen und Rücktaste.

@@ -4,6 +4,9 @@ import {
   getDailyTaskCounts,
   getUnshownEntries,
   markAllUnshownAsShown,
+  deletePracticeEntry,
+  deleteExamEntry,
+  getPendingEmails,
   getProfile,
   getTodayKey,
   formatDateGerman
@@ -32,7 +35,7 @@ export function renderProgressView(container, app) {
   const render = () => {
     app.setHeader({
       title: 'Lernpfad',
-      subtitle: 'Täglicher Fortschritt & Auswertungen',
+      subtitle: 'Täglicher Fortschritt und Auswertungen',
       showBack: false
     });
 
@@ -41,6 +44,7 @@ export function renderProgressView(container, app) {
     const dailyCounts = getDailyTaskCounts(10);
     const unshown = getUnshownEntries();
     const unshownTotal = unshown.practice.length + unshown.exams.length;
+    const pendingCount = getPendingEmails().length;
 
     const todayKey = getTodayKey();
     const todaySolved = ((practiceMap[todayKey]?.length || 0) + (examMap[todayKey]?.length || 0)) * 10;
@@ -82,6 +86,11 @@ export function renderProgressView(container, app) {
           ${ICONS.mail}
           <span>${unshownTotal > 0 ? `Fortschritt zeigen (${unshownTotal} neu)` : 'Alles bereits gezeigt'}</span>
         </button>
+        ${pendingCount > 0 ? `
+          <div class="feedback-banner hint" style="margin-top:10px;">
+            ${pendingCount} Bericht(e) warten auf Internetverbindung und werden dann automatisch gesendet.
+          </div>
+        ` : ''}
       </section>
 
       <section class="section">
@@ -105,7 +114,7 @@ export function renderProgressView(container, app) {
           return `
             <div class="day-group">
               <div class="day-header">
-                <span class="day-title">${dayKey === todayKey ? `Heute · ${formatDateGerman(dayKey)}` : formatDateGerman(dayKey)}</span>
+                <span class="day-title">${dayKey === todayKey ? `Heute (${formatDateGerman(dayKey)})` : formatDateGerman(dayKey)}</span>
                 <span class="day-count">${list.length * 10} Aufgaben</span>
               </div>
               ${list.slice().reverse().map((entry, revIdx) => {
@@ -113,7 +122,7 @@ export function renderProgressView(container, app) {
                 const key = `${activeSubTab}_${dayKey}_${realIdx}`;
                 const isOpen = expandedKeys.has(key);
                 const shown = entry.Eltern_Gezeigt === 'True';
-                return renderEntryCard(activeSubTab, entry, key, isOpen, shown);
+                return renderEntryCard(activeSubTab, dayKey, realIdx, entry, key, isOpen, shown);
               }).join('')}
             </div>
           `;
@@ -137,6 +146,17 @@ export function renderProgressView(container, app) {
       });
     });
 
+    container.querySelectorAll('[data-delete-entry]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const type = btn.dataset.deleteType;
+        const dayKey = btn.dataset.deleteDay;
+        const idx = Number(btn.dataset.deleteIdx);
+        const label = btn.dataset.deleteLabel;
+        openDeleteConfirmModal(app, { type, dayKey, idx, label }, () => render());
+      });
+    });
+
     const sendBtn = container.querySelector('#show-progress-btn');
     if (sendBtn && unshownTotal > 0) {
       sendBtn.addEventListener('click', () => {
@@ -148,14 +168,14 @@ export function renderProgressView(container, app) {
   render();
 }
 
-function renderEntryCard(type, entry, key, isOpen, shown) {
+function renderEntryCard(type, dayKey, realIdx, entry, key, isOpen, shown) {
   const badgeHtml = shown
     ? `<span class="pill pill-muted">Gezeigt</span>`
     : `<span class="pill pill-ok">Neu</span>`;
 
-  let subtitle = `${entry.Zahlenbereich} · ${formatTime(entry.Zeit)} Uhr`;
+  let subtitle = `${entry.Zahlenbereich}, ${formatTime(entry.Zeit)} Uhr`;
   if (type === 'exams') {
-    subtitle = `Note ${entry.Note} (${entry.ErreichtePunkte}/10) · ${entry.VerwendeteZeit} / ${entry.GegebeneZeit}`;
+    subtitle = `Note ${entry.Note} (${entry.ErreichtePunkte}/10), ${entry.VerwendeteZeit} / ${entry.GegebeneZeit}`;
   }
 
   let detailsHtml = '';
@@ -182,7 +202,7 @@ function renderEntryCard(type, entry, key, isOpen, shown) {
           <div class="result-row">
             <div>
               <div class="result-task">${t.Aufgabe}</div>
-              <div style="font-size:0.76rem;color:#5B605C;">Antwort: ${t.Ergebnis}</div>
+              <div style="font-size:0.82rem;color:#5B605C;">Antwort: ${t.Ergebnis}</div>
             </div>
             <span class="pill ${ok ? 'pill-ok' : 'pill-err'}">${t.Korrekt}</span>
           </div>
@@ -200,18 +220,65 @@ function renderEntryCard(type, entry, key, isOpen, shown) {
     `;
   }
 
+  const safeLabel = `${entry.Operation} (${formatDateGerman(dayKey)})`.replace(/"/g, '&quot;');
+
   return `
     <div class="entry-card" data-toggle-entry="${key}" style="cursor:pointer;">
       <div class="entry-top">
-        <div>
+        <div style="min-width:0;flex:1;">
           <div class="entry-title">${entry.Operation}</div>
           <div class="entry-sub">${subtitle}</div>
         </div>
-        ${badgeHtml}
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          ${badgeHtml}
+          <button
+            class="btn-icon-danger"
+            type="button"
+            aria-label="Eintrag löschen"
+            data-delete-entry="true"
+            data-delete-type="${type}"
+            data-delete-day="${dayKey}"
+            data-delete-idx="${realIdx}"
+            data-delete-label="${safeLabel}"
+          >${ICONS.trash}</button>
+        </div>
       </div>
       ${detailsHtml}
     </div>
   `;
+}
+
+function openDeleteConfirmModal(app, target, onDeleted) {
+  app.openModal(`
+    <div class="modal-header">
+      <h2 class="modal-title">Eintrag löschen?</h2>
+      <button id="modal-close" class="icon-btn" type="button" aria-label="Schliessen">${ICONS.close}</button>
+    </div>
+
+    <p class="card-desc" style="margin-bottom:16px;">
+      Willst du diesen Eintrag wirklich löschen?
+      <br />
+      <strong>${target.label}</strong>
+    </p>
+
+    <div class="btn-row">
+      <button id="cancel-delete" class="btn btn-secondary" type="button">Abbrechen</button>
+      <button id="confirm-delete" class="btn btn-danger" type="button">Wirklich löschen</button>
+    </div>
+  `, (modalEl) => {
+    modalEl.querySelector('#modal-close').addEventListener('click', () => app.closeModal());
+    modalEl.querySelector('#cancel-delete').addEventListener('click', () => app.closeModal());
+    modalEl.querySelector('#confirm-delete').addEventListener('click', () => {
+      if (target.type === 'practice') {
+        deletePracticeEntry(target.dayKey, target.idx);
+      } else {
+        deleteExamEntry(target.dayKey, target.idx);
+      }
+      app.closeModal();
+      app.showToast('Eintrag wurde gelöscht.');
+      onDeleted();
+    });
+  });
 }
 
 function openSendProgressModal(app, unshown, onSent) {
@@ -220,43 +287,45 @@ function openSendProgressModal(app, unshown, onSent) {
 
   app.openModal(`
     <div class="modal-header">
-      <h2 class="modal-title">Fortschritt an Eltern senden</h2>
-      <button id="modal-close" class="icon-btn" type="button" aria-label="Schließen">${ICONS.close}</button>
+      <h2 class="modal-title">Fortschritt automatisch senden</h2>
+      <button id="modal-close" class="icon-btn" type="button" aria-label="Schliessen">${ICONS.close}</button>
     </div>
 
     <p class="card-desc" style="margin-bottom:12px;">
       Enthält <strong>${unshown.practice.length}</strong> neue Aufgabenserie(n) und
-      <strong>${unshown.exams.length}</strong> neue Prüfung(en) als übersichtliche HTML-Datei mit Kuchendiagrammen.
+      <strong>${unshown.exams.length}</strong> neue Prüfung(en) als HTML-Bericht mit Kuchendiagrammen.
     </p>
 
     ${!hasParentEmail ? `
-      <div class="feedback-banner hint" style="margin-bottom:12px;text-align:left;">
-        Hinweis: Im Konto-Menü ist noch keine Eltern-E-Mail hinterlegt. Du kannst die Datei trotzdem erstellen oder zuerst die E-Mail im Konto eintragen.
+      <div class="feedback-banner error" style="margin-bottom:12px;text-align:left;">
+        Im Konto-Menü ist noch keine Eltern-E-Mail hinterlegt. Trage sie zuerst dort ein.
       </div>
     ` : `
-      <div style="font-size:0.84rem;color:#5B605C;margin-bottom:12px;">
+      <div style="font-size:0.9rem;color:#5B605C;margin-bottom:12px;">
         Empfänger: <strong>${profile.parentName ? `${profile.parentName} (${profile.parentEmail})` : profile.parentEmail}</strong>
       </div>
     `}
 
     <div class="field">
       <label class="field-label" for="parent-msg">Nachricht in der E-Mail (optional)</label>
-      <textarea id="parent-msg" class="textarea" placeholder="Hallo Mama / Papa, schau mal was ich heute geübt habe..."></textarea>
+      <textarea id="parent-msg" class="textarea" placeholder="Hallo Mama oder Papa, hier ist mein aktueller Lernstand."></textarea>
     </div>
 
-    <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
-      <button id="confirm-send-mail" class="btn btn-primary btn-full" type="button">
+    <div id="send-error-box" class="feedback-banner error hidden" style="margin-top:10px;text-align:left;"></div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+      <button id="confirm-send-mail" class="btn btn-primary btn-full" type="button" ${!hasParentEmail ? 'disabled' : ''}>
         ${ICONS.mail}
-        <span>HTML-Bericht senden & Mail öffnen</span>
+        <span>Jetzt automatisch senden</span>
       </button>
       <button id="preview-download-html" class="btn btn-secondary btn-full" type="button">
         ${ICONS.download}
-        <span>Nur HTML-Vorschau herunterladen</span>
+        <span>HTML-Vorschau herunterladen</span>
       </button>
     </div>
 
-    <p style="font-size:0.76rem;color:#828783;margin:12px 0 0;">
-      Nach dem Senden werden diese Einträge als „Gezeigt“ markiert und können nicht erneut gesendet werden.
+    <p style="font-size:0.82rem;color:#767B77;margin:12px 0 0;">
+      Die Mail wird direkt im Hintergrund versendet. Nach dem Versand werden diese Einträge als "Gezeigt" markiert.
     </p>
   `, (modalEl) => {
     modalEl.querySelector('#modal-close').addEventListener('click', () => app.closeModal());
@@ -273,8 +342,15 @@ function openSendProgressModal(app, unshown, onSent) {
       app.showToast('HTML-Vorschau heruntergeladen.');
     });
 
-    modalEl.querySelector('#confirm-send-mail').addEventListener('click', async () => {
+    const sendBtn = modalEl.querySelector('#confirm-send-mail');
+    const errBox = modalEl.querySelector('#send-error-box');
+
+    sendBtn.addEventListener('click', async () => {
       const customMessage = modalEl.querySelector('#parent-msg').value;
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Wird gesendet...';
+      errBox.classList.add('hidden');
+
       const result = await sendProgressToParent({
         profile,
         customMessage,
@@ -282,18 +358,22 @@ function openSendProgressModal(app, unshown, onSent) {
         unshownExams: unshown.exams
       });
 
-      if (result.method === 'cancelled') {
+      if (result.ok) {
+        markAllUnshownAsShown();
+        app.closeModal();
+        app.showToast(
+          result.status === 'queued'
+            ? 'Offline: Bericht gespeichert. Wird bei Internet automatisch gesendet.'
+            : 'E-Mail wurde automatisch an die Eltern gesendet.'
+        );
+        onSent();
         return;
       }
 
-      markAllUnshownAsShown();
-      app.closeModal();
-      app.showToast(
-        result.method === 'share'
-          ? 'Bericht geteilt und als gezeigt markiert.'
-          : 'HTML-Datei gespeichert, Mail geöffnet & als gezeigt markiert.'
-      );
-      onSent();
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = `${ICONS.mail}<span>Erneut versuchen</span>`;
+      errBox.textContent = result.error || 'Senden fehlgeschlagen.';
+      errBox.classList.remove('hidden');
     });
   });
 }

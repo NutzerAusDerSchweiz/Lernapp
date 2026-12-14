@@ -4,12 +4,11 @@ import { ICONS } from '../icons.js';
 export function renderAccountView(container, app) {
   app.setHeader({
     title: 'Konto',
-    subtitle: 'Profil & Eltern-Kontakt',
+    subtitle: 'Profil und Eltern-Kontakt',
     showBack: false
   });
 
   const profile = getProfile();
-  const isOfflineReady = 'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller);
 
   container.innerHTML = `
     <form id="profile-form" class="section">
@@ -21,7 +20,7 @@ export function renderAccountView(container, app) {
         </div>
         <div class="field">
           <label class="field-label" for="user-email">Deine E-Mail</label>
-          <input id="user-email" class="input" type="email" placeholder="name@beispiel.de" value="${escapeAttr(profile.userEmail)}" />
+          <input id="user-email" class="input" type="email" placeholder="name@beispiel.ch" value="${escapeAttr(profile.userEmail)}" />
         </div>
       </div>
 
@@ -33,7 +32,7 @@ export function renderAccountView(container, app) {
         </div>
         <div class="field">
           <label class="field-label" for="parent-email">E-Mail (Elternteil)</label>
-          <input id="parent-email" class="input" type="email" placeholder="eltern@beispiel.de" value="${escapeAttr(profile.parentEmail)}" />
+          <input id="parent-email" class="input" type="email" placeholder="eltern@beispiel.ch" value="${escapeAttr(profile.parentEmail)}" />
         </div>
       </div>
 
@@ -46,23 +45,8 @@ export function renderAccountView(container, app) {
     </form>
 
     <section class="section">
-      <h2 class="section-label">App & Datensicherung</h2>
-      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
-        <div>
-          <div class="card-title">Offline-Modus</div>
-          <p class="card-desc">
-            ${isOfflineReady
-              ? 'Alle Dateien sind lokal zwischengespeichert. Die App funktioniert auch im Flugmodus.'
-              : 'Sobald die App installiert oder einmal vollständig geladen wurde, läuft sie auch im Flugmodus.'}
-          </p>
-        </div>
-
-        ${app.canInstallPwa() ? `
-          <button id="install-pwa-btn" class="btn btn-secondary btn-full" type="button">
-            Auf dem Handy installieren
-          </button>
-        ` : ''}
-
+      <h2 class="section-label">Datensicherung</h2>
+      <div class="card">
         <button id="export-json-btn" class="btn btn-subtle btn-full" type="button">
           ${ICONS.download}
           <span>Lernstand als JSON exportieren</span>
@@ -81,11 +65,6 @@ export function renderAccountView(container, app) {
     });
     app.showToast('Konto-Daten gespeichert.');
   });
-
-  const installBtn = container.querySelector('#install-pwa-btn');
-  if (installBtn) {
-    installBtn.addEventListener('click', () => app.promptInstallPwa());
-  }
 
   container.querySelector('#export-json-btn').addEventListener('click', () => {
     const json = exportAllDataAsJson();
